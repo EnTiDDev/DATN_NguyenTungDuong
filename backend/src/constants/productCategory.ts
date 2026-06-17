@@ -1,0 +1,1 @@
+export const PRODUCT_CATEGORIES = ['SAVING', 'INVESTMENT', 'INSURANCE', 'LOAN', 'FUND', 'STAKING'] as const;

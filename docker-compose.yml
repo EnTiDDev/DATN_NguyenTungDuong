@@ -1,0 +1,60 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: easy_invest_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: easy_invest
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/easy_invest.sql:/docker-entrypoint-initdb.d/easy_invest.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    container_name: easy_invest_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./backend
+    container_name: easy_invest_backend
+    restart: unless-stopped
+    depends_on:
+      - redis
+    environment:
+      NODE_ENV: production
+      PORT: 8081
+      DATABASE_URL: file:/app/prisma/prod.db
+      JWT_ACCESS_SECRET: easy_invest_access_secret_change_me
+      JWT_REFRESH_SECRET: easy_invest_refresh_secret_change_me
+      FRONTEND_URL: http://localhost
+    ports:
+      - "8081:8081"
+
+  frontend:
+    build: ./frontend
+    container_name: easy_invest_frontend
+    restart: unless-stopped
+    environment:
+      VITE_API_URL: http://localhost:8081/api/v1
+    ports:
+      - "5173:80"
+
+  nginx:
+    image: nginx:alpine
+    container_name: easy_invest_nginx
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+volumes:
+  mysql_data:

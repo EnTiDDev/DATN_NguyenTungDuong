@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import { authRoutes } from './auth.routes';
+import { userRoutes } from './user.routes';
+import { walletRoutes } from './wallet.routes';
+import { productRoutes } from './product.routes';
+import { investmentRoutes } from './investment.routes';
+import { transactionRoutes } from './transaction.routes';
+import { notificationRoutes } from './notification.routes';
+import { adminRoutes } from './admin.routes';
+
+export const apiRoutes = Router();
+apiRoutes.get('/health', (_req, res) => res.json({ success: true, message: 'EASY INVEST API đang hoạt động' }));
+apiRoutes.use('/auth', authRoutes);
+apiRoutes.use('/users', userRoutes);
+apiRoutes.use('/wallet', walletRoutes);
+apiRoutes.use('/products', productRoutes);
+apiRoutes.use('/investments', investmentRoutes);
+apiRoutes.use('/transactions', transactionRoutes);
+apiRoutes.use('/notifications', notificationRoutes);
+apiRoutes.use('/admin', adminRoutes);

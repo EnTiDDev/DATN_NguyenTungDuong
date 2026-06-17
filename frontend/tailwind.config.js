@@ -1,0 +1,16 @@
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        primary: '#2563EB',
+        secondary: '#0F172A',
+        success: '#10B981',
+        warning: '#F59E0B',
+        danger: '#EF4444'
+      }
+    }
+  },
+  plugins: []
+};

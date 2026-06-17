@@ -1,0 +1,14 @@
+{
+  "name": "easy-invest",
+  "private": true,
+  "version": "1.0.0",
+  "description": "EASY INVEST - Website cung cấp sản phẩm và dịch vụ tài chính trực tuyến phục vụ đồ án tốt nghiệp.",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev": "concurrently \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

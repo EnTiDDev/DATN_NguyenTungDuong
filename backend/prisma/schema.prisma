@@ -1,0 +1,296 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  LOCKED
+  DELETED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ProductStatus {
+  ACTIVE
+  HIDDEN
+  DELETED
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAW
+  TRANSFER_SEND
+  TRANSFER_RECEIVE
+  INVESTMENT
+  PROFIT
+  REFUND
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+enum InvestmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id                Int                 @id @default(autoincrement())
+  fullName          String
+  email             String              @unique
+  phone             String              @unique
+  passwordHash      String
+  address           String?
+  avatarUrl         String?
+  status            UserStatus          @default(ACTIVE)
+  twoFactorEnabled  Boolean             @default(false)
+  twoFactorSecret   String?
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  deletedAt         DateTime?           @map("deleted_at")
+  wallet            Wallet?
+  roles             UserRole[]
+  refreshTokens     RefreshToken[]
+  passwordResetOtps PasswordResetOtp[]
+  transactions      WalletTransaction[]
+  investments       Investment[]
+  notifications     Notification[]
+  activities        UserActivity[]
+  auditLogs         AuditLog[]
+
+  @@map("users")
+}
+
+model Role {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  description String?
+  users       UserRole[]
+  permissions Permission[]
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  @@map("roles")
+}
+
+model Permission {
+  id          Int     @id @default(autoincrement())
+  code        String  @unique
+  description String?
+  roleId      Int     @map("role_id")
+  role        Role    @relation(fields: [roleId], references: [id])
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId Int  @map("user_id")
+  roleId Int  @map("role_id")
+  user   User @relation(fields: [userId], references: [id])
+  role   Role @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique @map("token_hash")
+  userId    Int      @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetOtp {
+  id        Int      @id @default(autoincrement())
+  otpHash   String   @map("otp_hash")
+  userId    Int      @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("password_reset_otps")
+}
+
+model Wallet {
+  id               Int      @id @default(autoincrement())
+  userId           Int      @unique @map("user_id")
+  availableBalance Decimal  @default(0) @map("available_balance")
+  lockedBalance    Decimal  @default(0) @map("locked_balance")
+  currency         String   @default("VND")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  user             User     @relation(fields: [userId], references: [id])
+
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id            Int               @id @default(autoincrement())
+  code          String            @unique
+  userId        Int               @map("user_id")
+  targetUserId  Int?              @map("target_user_id")
+  type          TransactionType
+  amount        Decimal
+  balanceBefore Decimal           @default(0) @map("balance_before")
+  balanceAfter  Decimal           @default(0) @map("balance_after")
+  status        TransactionStatus @default(PENDING)
+  content       String?
+  bankName      String?           @map("bank_name")
+  bankAccount   String?           @map("bank_account")
+  qrDataUrl     String?           @map("qr_data_url")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+  user          User              @relation(fields: [userId], references: [id])
+
+  @@index([userId, type, status])
+  @@map("wallet_transactions")
+}
+
+model ProductCategory {
+  id          Int                @id @default(autoincrement())
+  name        String             @unique
+  code        String             @unique
+  description String?
+  products    FinancialProduct[]
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  @@map("product_categories")
+}
+
+model FinancialProduct {
+  id                Int             @id @default(autoincrement())
+  name              String
+  code              String          @unique
+  categoryId        Int             @map("category_id")
+  shortDescription  String          @map("short_description")
+  detailDescription String          @map("detail_description")
+  annualRate        Decimal         @map("annual_rate")
+  termMonths        Int             @map("term_months")
+  minAmount         Decimal         @map("min_amount")
+  maxAmount         Decimal         @map("max_amount")
+  imageUrl          String?         @map("image_url")
+  riskLevel         RiskLevel       @default(LOW) @map("risk_level")
+  status            ProductStatus   @default(ACTIVE)
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+  category          ProductCategory @relation(fields: [categoryId], references: [id])
+  investments       Investment[]
+
+  @@index([categoryId, status])
+  @@map("financial_products")
+}
+
+model Investment {
+  id             Int                @id @default(autoincrement())
+  code           String             @unique
+  userId         Int                @map("user_id")
+  productId      Int                @map("product_id")
+  amount         Decimal
+  annualRate     Decimal            @map("annual_rate")
+  expectedProfit Decimal            @map("expected_profit")
+  startDate      DateTime           @map("start_date")
+  endDate        DateTime           @map("end_date")
+  status         InvestmentStatus   @default(ACTIVE)
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+  user           User               @relation(fields: [userId], references: [id])
+  product        FinancialProduct   @relation(fields: [productId], references: [id])
+  profits        InvestmentProfit[]
+
+  @@index([userId, status])
+  @@map("investments")
+}
+
+model InvestmentProfit {
+  id           Int        @id @default(autoincrement())
+  investmentId Int        @map("investment_id")
+  amount       Decimal
+  paidAt       DateTime?  @map("paid_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  investment   Investment @relation(fields: [investmentId], references: [id])
+
+  @@map("investment_profits")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  title     String
+  message   String
+  type      String   @default("SYSTEM")
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model UserActivity {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  action    String
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@map("user_activities")
+}
+
+model SystemSetting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
+
+model ContentPage {
+  id        Int      @id @default(autoincrement())
+  slug      String   @unique
+  title     String
+  content   String
+  status    String   @default("PUBLISHED")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("content_pages")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  detail    String?
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
